@@ -7,6 +7,8 @@ body{font:15px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;back
 header{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--b);background:var(--p)}
 header h1{font-size:18px;margin:0;font-weight:700}header .sp{flex:1}
 input[type=search]{background:var(--p2);border:1px solid var(--b);color:var(--t);padding:9px 12px;border-radius:8px;min-width:200px;width:34%;font-size:15px}
+select{background:var(--p2);border:1px solid var(--b);color:var(--t);padding:9px 10px;border-radius:8px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:22px}.card{background:var(--p);border:1px solid var(--b);border-radius:12px;padding:16px;cursor:pointer}.card:hover{border-color:var(--a)}.card b{font-size:16px;display:block;margin-bottom:6px}.card .ct{color:var(--m);font-size:13px}.gh{margin:18px 0 8px;font-weight:700;color:#c9f7d8;font-size:13px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--b);padding-bottom:4px}h3.sec{margin:20px 0 10px;font-size:16px}
 button,.btn{background:var(--p2);color:var(--t);border:1px solid var(--b);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px;text-decoration:none;display:inline-block}
 button:hover,.btn:hover{border-color:var(--a)}.pri{background:var(--a);color:#06240f;border-color:var(--a);font-weight:700}
 main{flex:1;display:flex;min-height:0}
@@ -31,7 +33,7 @@ section#list{flex:1;overflow:auto;padding:14px 18px;min-width:0}
 .msg{max-width:560px;margin:12vh auto;padding:24px;border:1px solid var(--b);border-radius:12px;background:var(--p);text-align:center}
 @media(max-width:800px){nav{position:fixed;inset:54px 0 0 0;z-index:5;width:auto;display:none}nav.open{display:block}#pv .box{inset:0;border-radius:0}.mt .d{display:none}input[type=search]{width:100%;min-width:0}header h1{display:none}}
 </style></head><body>
-<header><button id="mb" style="display:none">Ordner</button><h1>📁 Dokumente</h1><input type="search" id="q" placeholder="Suchen (Name, Ordner, Typ)"><div class="sp"></div><span class="sub" id="info"></span></header>
+<header><button id="mb" style="display:none">Ordner</button><h1>📁 Dokumente</h1><input type="search" id="q" placeholder="Suchen (Name, Ordner, Typ)"><select id="so" title="Sortierung"><option value="name">A–Z</option><option value="new">Neueste zuerst</option><option value="size">Grösste zuerst</option><option value="type">Nach Typ</option></select><div class="sp"></div><span class="sub" id="info"></span></header>
 <main><nav id="nav"></nav><section id="list"></section></main>
 <div id="pv"><div class="box"><div class="bar"><div class="t" id="pt"></div><a class="btn pri" id="dl">Herunterladen</a><button id="cl">Schliessen</button></div><div class="body" id="pb"></div></div></div>
 <script>
@@ -58,14 +60,24 @@ function rec(node,path){var h='';Object.keys(node.c).sort().forEach(function(k){
 function buildNav(){var t=tree();$('nav').innerHTML='<div class="f on" data-p="">📚 Alle Dokumente <span class="c">'+M.n+'</span></div>'+rec(t,'');
  $('nav').onclick=function(e){var f=e.target.closest('.f');if(!f)return;show(f.dataset.p);$('nav').classList.remove('open')}}
 function show(p){CUR=p;document.querySelectorAll('nav .f').forEach(function(x){x.classList.toggle('on',x.dataset.p===p)});$('q').value='';render()}
-function render(){var q=$('q').value.toLowerCase().trim(),fs=M.files;
- if(q)fs=fs.filter(function(f){return (f.p+' '+f.e).toLowerCase().indexOf(q)>=0});else fs=fs.filter(function(f){return CUR===''?true:(f.dir===CUR||f.dir.indexOf(CUR+'/')===0)});
- var h='<div class="crumb">'+(q?'Suche «'+esc(q)+'»':'<b>'+esc(CUR.split('/').map(clean).join(' › ')||'Alle Dokumente')+'</b>')+' · '+fs.length+' Dateien</div>';
- fs.slice().sort(function(a,b){return a.p.localeCompare(b.p,'de',{numeric:true})}).slice(0,600).forEach(function(f){var e=EXT[f.e]||['#94a3b8',f.e.toUpperCase().slice(0,3)];
-  h+='<div class="row" data-id="'+f.id+'"><div class="ic" style="background:'+e[0]+'">'+e[1]+'</div><div class="nm">'+esc(f.n)+'<div class="sub">'+esc(f.dir.split('/').map(clean).join(' › '))+'</div></div><div class="mt">'+sz(f.s)+'<div class="d">'+dt(f.t)+'</div></div></div>'});
- if(fs.length>600)h+='<div class="sub">… nur die ersten 600 angezeigt, bitte Suche verwenden.</div>';
+function srt(arr){var m=$('so').value;return arr.slice().sort(function(a,b){
+ if(m==='new')return b.t-a.t;if(m==='size')return b.s-a.s;if(m==='type')return (a.e.localeCompare(b.e))||a.n.localeCompare(b.n,'de',{numeric:true});
+ return a.n.localeCompare(b.n,'de',{numeric:true})})}
+function rowh(f,showDir){var e=EXT[f.e]||['#94a3b8',f.e.toUpperCase().slice(0,3)];return '<div class="row" data-id="'+f.id+'"><div class="ic" style="background:'+e[0]+'">'+e[1]+'</div><div class="nm">'+esc(f.n)+(showDir?'<div class="sub">'+esc(f.dir.split('/').map(clean).join(' › '))+'</div>':'')+'</div><div class="mt">'+sz(f.s)+'<div class="d">'+dt(f.t)+'</div></div></div>'}
+function cardsFor(path){var kids={};M.files.forEach(function(f){if(path===''||f.dir===path||f.dir.indexOf(path+'/')===0){var rest=path===''?f.dir:f.dir.slice(path.length+1);var k=rest.split('/')[0];if(!k||(path!==''&&f.dir===path))return;var o=kids[k]=kids[k]||{n:0,t:0};o.n++;o.t=Math.max(o.t,f.t)}});
+ var keys=Object.keys(kids).sort();if(!keys.length)return '';return '<div class="cards">'+keys.map(function(k){var full=path?path+'/'+k:k;return '<div class="card" data-p="'+esc(full)+'"><b>📁 '+esc(clean(k))+'</b><div class="ct">'+kids[k].n+' Dateien · zuletzt '+dt(kids[k].t)+'</div></div>'}).join('')+'</div>'}
+function render(){var q=$('q').value.toLowerCase().trim(),h='';
+ if(q){var fs=M.files.filter(function(f){return (f.p+' '+f.e).toLowerCase().indexOf(q)>=0});
+  fs.sort(function(a,b){var sa=a.n.toLowerCase().indexOf(q)>=0?0:1,sb=b.n.toLowerCase().indexOf(q)>=0?0:1;return sa-sb||a.n.localeCompare(b.n,'de',{numeric:true})});
+  h='<div class="crumb">Suche «'+esc(q)+'» · '+fs.length+' Treffer</div>'+fs.slice(0,300).map(function(f){return rowh(f,true)}).join('')+(fs.length>300?'<div class="sub">… erste 300 angezeigt, Suche verfeinern.</div>':'')}
+ else if(CUR===''){h='<div class="crumb"><b>Alle Dokumente</b> · '+M.n+' Dateien</div><h3 class="sec">Ordner</h3>'+cardsFor('')+'<h3 class="sec">Zuletzt geändert</h3>'+M.files.slice().sort(function(a,b){return b.t-a.t}).slice(0,12).map(function(f){return rowh(f,true)}).join('')}
+ else{var fs=M.files.filter(function(f){return f.dir===CUR||f.dir.indexOf(CUR+'/')===0});var cr=CUR.split('/').map(clean).join(' › ');
+  h='<div class="crumb"><b>'+esc(cr)+'</b> · '+fs.length+' Dateien</div>'+cardsFor(CUR);
+  var groups={};fs.forEach(function(f){var g=f.dir===CUR?'':f.dir.slice(CUR.length+1);(groups[g]=groups[g]||[]).push(f)});
+  Object.keys(groups).sort().forEach(function(g){var multi=Object.keys(groups).length>1;if(multi)h+='<div class="gh">'+(g?esc(g.split('/').map(clean).join(' › ')):'Direkt in diesem Ordner')+' · '+groups[g].length+'</div>';h+=srt(groups[g]).map(function(f){return rowh(f,false)}).join('')})}
  $('list').innerHTML=h}
-$('q').oninput=render;$('list').onclick=function(e){var r=e.target.closest('.row');if(!r)return;openFile(M.files.find(function(f){return f.id===r.dataset.id}))};
+$('so').onchange=render;
+$('q').oninput=render;$('list').onclick=function(e){var c=e.target.closest('.card');if(c){show(c.dataset.p);return}var r=e.target.closest('.row');if(!r)return;openFile(M.files.find(function(f){return f.id===r.dataset.id}))};
 $('cl').onclick=function(){$('pv').style.display='none';$('pb').innerHTML='';if(window.__u)URL.revokeObjectURL(window.__u)};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')$('cl').onclick()});
 var MIME={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',svg:'image/svg+xml',mp3:'audio/mpeg',md:'text/markdown',csv:'text/csv',txt:'text/plain',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',mid:'audio/midi'};
